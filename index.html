@@ -1064,7 +1064,7 @@ if(typeof module!=="undefined") module.exports={rodarTestes,compararAmortizarInv
   taxaImplicita,cetAnual,fatorAcumulado,mesesInclusivos,periodoPadrao12,
   parseDataBR,normSerie,ultimaMudanca,valorEm,variacaoPct,minMax,recordeDesde,tendencia,acumulado12,focusExtrair,caminhoMensal,fatorCaminhoCDI,fatorCaminhoAnual,proximoCopom,ultimoCopom,fmtDataBR};
 
-var APP_VER="5.3";(function(){function _v(){var e=document.getElementById("verNum");if(e)e.textContent="v"+APP_VER}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",_v);else _v()})();
+var APP_VER="5.4";(function(){function _v(){var e=document.getElementById("verNum");if(e)e.textContent="v"+APP_VER}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",_v);else _v()})();
 var SGS={ selic:432, cdi:4389, selicOver:1178, ipca12:13522, ipcam:433, igpm:189, usd:1, eur:21619, tr:226 };
 var LS_KEY="indicadores_series_v5";
 var state={}, prov={}, dataSerie={}, SER={}, FOCUS={};
@@ -1808,7 +1808,7 @@ if("serviceWorker" in navigator){
  function aplicar(){
   raf=0;
   var h=vv?vv.height:window.innerHeight,t=vv?Math.max(0,vv.offsetTop):0,kb=vv?Math.max(0,window.innerHeight-vv.height):0;
-  var agora=foco&&(kb>120||!vv)||kb>150;
+  var agora=foco&&(kb>120||!vv);
   de.style.setProperty('--vvh',Math.round(h)+'px');
   de.style.setProperty('--vvt',Math.round(t)+'px');
   if(agora!==aberto){
@@ -1842,5 +1842,39 @@ if("serviceWorker" in navigator){
 :root{color-scheme:dark;--bg:#000000;--panel:#1C1C1E;--panel2:#2C2C2E;--line:#2C2C2E;--ink:#F5F5F7;--ink-soft:#A1A1A8;--amber:#F0A02E;--amber-dim:#C98420;--green:#30D158;--red:#FF6B5E}
 
 </style>
+<script id="tecladoGuarda">
+/* Hudson 19/12 — "teclado fantasma": a barra de baixo sumia e só voltava abrindo e fechando o teclado.
+   O app achava que o teclado continuava aberto porque um campo ficava "selecionado" sem teclado:
+   ao sair do app e voltar, ou quando a tela se redesenhava e o campo sumia sem o iPhone avisar.
+   Esta guarda vale para o app inteiro:
+   • só conta como teclado aberto um campo de TEXTO selecionado, que ainda está na tela e visível, com o app aberto;
+   • ao sair do app, solta o campo selecionado;
+   • ao voltar, a cada toque e a cada 0,7 s: se o app acha que o teclado está aberto e não está, solta o campo e
+     manda o app conferir de novo — a barra volta sozinha. Lista de opções aberta nunca é fechada por ela. */
+(function(){
+ var de=document.documentElement,CL=['teclado','afKb','tecladoAberto'],preso=0;
+ function texto(el){return !!el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&/^(text|search|tel|email|url|number|password|)$/i.test(el.type||''))||!!el.isContentEditable)&&!el.readOnly&&!el.disabled}
+ function valido(el){try{return texto(el)&&el.isConnected!==false&&el.getClientRects().length>0&&document.visibilityState!=='hidden'}catch(e){return false}}
+ function marcado(){for(var i=0;i<CL.length;i++)if(de.classList.contains(CL[i]))return true;return false}
+ function avisa(){try{document.dispatchEvent(new FocusEvent('focusout'))}catch(e){try{var ev=document.createEvent('Event');ev.initEvent('focusout',true,false);document.dispatchEvent(ev)}catch(x){}}
+  try{window.dispatchEvent(new Event('resize'))}catch(e){}}
+ function confere(){
+  var a=document.activeElement;
+  if(valido(a)){preso=0;return}
+  if(a&&a!==document.body&&texto(a)){try{a.blur()}catch(e){}}
+  if(!marcado()){preso=0;return}
+  if(a&&a.tagName==='SELECT'&&a.isConnected&&document.visibilityState!=='hidden'){preso=0;return} /* lista aberta: não mexe */
+  avisa();
+  if(++preso>=3){for(var i=0;i<CL.length;i++)de.classList.remove(CL[i]);preso=0} /* último recurso */
+ }
+ document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='hidden'){var a=document.activeElement;if(texto(a)){try{a.blur()}catch(e){}}}
+  setTimeout(confere,60);setTimeout(confere,400)});
+ window.addEventListener('pageshow',function(){setTimeout(confere,60);setTimeout(confere,400)});
+ window.addEventListener('focus',function(){setTimeout(confere,120)});
+ document.addEventListener('touchend',function(){setTimeout(confere,350)},{passive:true,capture:true});
+ setInterval(function(){if(marcado()||texto(document.activeElement))confere()},700);
+})();
+</script>
 </body>
 </html>
